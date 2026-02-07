@@ -1,0 +1,33 @@
+# Experiment: Qwen2-7B GRPO on GSM8K
+# Reference: examples/grpo_trainer/run_qwen2-7b.sh from verl repository
+#
+# This configuration trains Qwen2-7B-Instruct on the GSM8K math dataset
+# using GRPO with vLLM rollout and FSDP training.
+# Requires 8 GPUs (e.g., 8x A100 80GB).
+
+_defaults_:
+  - ../default
+
+data:
+  train_files: "~/data/gsm8k/train.parquet"
+  val_files: "~/data/gsm8k/test.parquet"
+  train_batch_size: 1024
+
+actor_rollout_ref:
+  model:
+    path: "Qwen/Qwen2-7B-Instruct"
+  actor:
+    optim:
+      lr: 1.0e-6
+    ppo_mini_batch_size: 256
+  rollout:
+    name: "vllm"
+    tensor_model_parallel_size: 2
+    n: 5
+
+trainer:
+  n_gpus_per_node: 8
+  nnodes: 1
+  total_epochs: 15
+  project_name: "verl_grpo_example_gsm8k"
+  experiment_name: "qwen2_7b_function_rm"

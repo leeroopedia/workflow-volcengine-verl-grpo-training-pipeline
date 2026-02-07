@@ -1,0 +1,28 @@
+# Core RL training framework
+verl>=0.3.0
+
+# Deep learning
+torch>=2.1.0
+
+# Inference engine (choose one)
+vllm>=0.8.2
+# sglang  # Alternative to vllm
+
+# Distributed computing
+ray>=2.10
+
+# Model loading
+transformers>=4.40.0
+peft>=0.10.0  # For LoRA support
+
+# Configuration
+hydra-core>=1.3.0
+omegaconf>=2.3.0
+
+# Data processing
+datasets>=2.18.0
+pandas>=2.0.0
+
+# Experiment tracking (optional)
+wandb>=0.16.0
+# mlflow  # Alternative to wandb

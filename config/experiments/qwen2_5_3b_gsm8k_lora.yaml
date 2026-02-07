@@ -1,0 +1,35 @@
+# Experiment: Qwen2.5-3B GRPO with LoRA on GSM8K
+# Reference: examples/grpo_trainer/run_qwen2_5-3b_gsm8k_grpo_lora.sh from verl
+#
+# This configuration uses LoRA for parameter-efficient GRPO training.
+# Requires only 2 GPUs, suitable for smaller setups.
+
+_defaults_:
+  - ../default
+
+data:
+  train_files: "~/data/gsm8k/train.parquet"
+  val_files: "~/data/gsm8k/test.parquet"
+  train_batch_size: 16
+  shuffle: false
+
+actor_rollout_ref:
+  model:
+    path: "Qwen/Qwen2.5-3B-Instruct"
+    lora_rank: 64
+    lora_alpha: 32
+  actor:
+    optim:
+      lr: 3.0e-6
+    ppo_mini_batch_size: 16
+  rollout:
+    name: "vllm"
+    tensor_model_parallel_size: 2
+    n: 5
+
+trainer:
+  n_gpus_per_node: 2
+  nnodes: 1
+  total_epochs: 15
+  project_name: "verl_grpo_example_gsm8k"
+  experiment_name: "qwen2.5_3b_grpo_lora"

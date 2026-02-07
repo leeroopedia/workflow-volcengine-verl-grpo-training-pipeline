@@ -1,0 +1,73 @@
+# GRPO Training Pipeline - Default Configuration
+# Based on verl's GRPO trainer with vLLM rollout and FSDP training
+
+# Algorithm settings
+algorithm:
+  adv_estimator: "grpo"                  # Use GRPO advantage estimation (no critic needed)
+  norm_adv_by_std_in_grpo: true          # Normalize advantages by group std (original GRPO)
+  use_kl_in_reward: false                # KL is applied via loss, not reward
+
+# Data settings
+data:
+  train_files: "~/data/gsm8k/train.parquet"
+  val_files: "~/data/gsm8k/test.parquet"
+  train_batch_size: 1024                 # Global batch size of prompts
+  max_prompt_length: 512
+  max_response_length: 1024
+  filter_overlong_prompts: true
+  truncation: "error"
+
+# Actor + Rollout + Reference model settings
+actor_rollout_ref:
+  model:
+    path: "Qwen/Qwen2-7B-Instruct"      # HuggingFace model ID or local path
+    use_remove_padding: true
+    enable_gradient_checkpointing: true
+    # LoRA settings (set lora_rank > 0 to enable)
+    lora_rank: 0
+    lora_alpha: 32
+    target_modules: "all-linear"
+
+  actor:
+    optim:
+      lr: 1.0e-6                         # Learning rate
+    ppo_mini_batch_size: 256             # Mini-batch size for PPO updates
+    ppo_micro_batch_size_per_gpu: 40     # Micro-batch per GPU (memory tuning)
+    use_kl_loss: true                    # Enable KL regularization in loss
+    kl_loss_coef: 0.001                  # KL loss coefficient
+    kl_loss_type: "low_var_kl"           # KL divergence type
+    entropy_coeff: 0                     # Entropy bonus coefficient
+    cliprange: 0.2                       # PPO clip range
+    fsdp_config:
+      param_offload: false
+      optimizer_offload: false
+
+  rollout:
+    name: "vllm"                         # Inference engine: "vllm" or "sglang"
+    tensor_model_parallel_size: 2        # Tensor parallelism for rollout
+    gpu_memory_utilization: 0.6          # GPU memory fraction for vLLM
+    n: 5                                 # Group size: samples per prompt for GRPO
+    temperature: 1.0                     # Sampling temperature
+    log_prob_micro_batch_size_per_gpu: 40
+
+  ref:
+    log_prob_micro_batch_size_per_gpu: 40
+    fsdp_config:
+      param_offload: true                # Offload ref model to save GPU memory
+
+# Trainer settings
+trainer:
+  n_gpus_per_node: 8
+  nnodes: 1
+  total_epochs: 15
+  save_freq: 20                          # Checkpoint save frequency (steps)
+  test_freq: 5                           # Validation frequency (steps)
+  critic_warmup: 0                       # No critic warmup for GRPO
+  logger: '["console","wandb"]'
+  project_name: "verl_grpo_example_gsm8k"
+  experiment_name: "grpo_training"
+  default_local_dir: "checkpoints/"
+
+# Reward model settings
+reward_model:
+  style: "rule"                          # "rule" for function-based, "model" for learned RM
